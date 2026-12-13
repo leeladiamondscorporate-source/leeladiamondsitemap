@@ -195,6 +195,7 @@ def main():
     p.add_argument("--max-urls", type=int, default=0, help="Stop after this many unique URLs. 0 means no cap (with --curate: 100000).")
     p.add_argument("--curate", action="store_true", help="List only stones with a real photo, ranked by search demand (see curate()).")
     p.add_argument("--min-carat", type=float, default=0.30, help="With --curate: leave out stones below this carat weight.")
+    p.add_argument("--extra-sitemap", action="append", default=[], help="Already-built sitemap file in --outdir to list in the index too (e.g. leela-landing.xml).")
     p.add_argument("--allow-external-sitemap-host", action="store_true", help="Allow sitemap index child URLs to use a host other than www.leeladiamond.com")
     args = p.parse_args()
 
@@ -250,6 +251,11 @@ def main():
 
     if not part_names:
         raise ValueError("No sitemap URLs were generated. Check --csv, --link-column, and include filters.")
+
+    for extra in args.extra_sitemap:
+        if not os.path.exists(os.path.join(args.outdir, extra)):
+            raise ValueError(f"--extra-sitemap {extra} not found in {args.outdir}")
+        part_names.insert(0, extra)
 
     index_path = os.path.join(args.outdir, args.index_name)
     write_index_xml(index_path, part_names, public_base_url)

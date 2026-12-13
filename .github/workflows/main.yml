@@ -76,10 +76,19 @@ jobs:
           test -n "$R2_ENDPOINT" || (echo "Missing R2_ENDPOINT secret" && exit 1)
           aws s3 cp "s3://${R2_BUCKET}/Googlefinal/combined_google_merchant_feed.csv" "$CSV_URL" --endpoint-url "$R2_ENDPOINT"
 
+      # ---------- LANDING PAGES (/diamonds/..., served by the leela-landing worker) ----------
+      - name: Generate landing pages
+        run: |
+          python generate_landing.py \
+            --csv "$CSV_URL" \
+            --pages-dir ./landing_out \
+            --sitemap "$OUTPUT_DIR/leela-landing.xml"
+
       # ---------- GENERATE SITEMAPS ----------
       - name: Generate sitemaps
         run: |
           python generate_sitemaps.py \
+            --extra-sitemap leela-landing.xml \
             --csv "$CSV_URL" \
             --outdir "$OUTPUT_DIR" \
             --basename "$SITEMAP_PREFIX" \
@@ -112,6 +121,11 @@ jobs:
             --endpoint-url "$R2_ENDPOINT" \
             --content-type "application/xml" \
             --cache-control "public, max-age=86400"
+          # Landing pages: sync so pages that dropped under the stock minimum are removed.
+          aws s3 sync ./landing_out "s3://${R2_BUCKET}/seo-landing" \
+            --delete \
+            --endpoint-url "$R2_ENDPOINT" \
+            --content-type "application/json"
 
       # ---------- PURGE CLOUDFLARE CACHE ----------
       - name: Purge Cloudflare cache for /sitemaps/*
