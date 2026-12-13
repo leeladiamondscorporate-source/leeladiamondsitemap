@@ -86,7 +86,9 @@ jobs:
             --per-file "$PER_FILE" \
             --public-base-url "$PUBLIC_BASE_URL" \
             --index-name "$SITEMAP_INDEX_NAME" \
-            --link-column "$LINK_COL" \n            --curate \n            --max-urls 100000
+            --link-column "$LINK_COL" \
+            --curate \
+            --max-urls 100000
 
       - name: Verify output exists
         run: |
