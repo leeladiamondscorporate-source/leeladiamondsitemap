@@ -82,7 +82,7 @@ jobs:
           python generate_landing.py \
             --csv "$CSV_URL" \
             --pages-dir ./landing_out \
-            --sitemap "$OUTPUT_DIR/leela-landing.xml"
+            --sitemap "$OUTPUT_DIR/leela-landing.xml"             --history-dir ./history_out
 
       # ---------- GENERATE SITEMAPS ----------
       - name: Generate sitemaps
@@ -126,6 +126,8 @@ jobs:
             --delete \
             --endpoint-url "$R2_ENDPOINT" \
             --content-type "application/json"
+          # Daily price snapshot: append-only history (never deleted) for trends and the price index.
+          aws s3 cp ./history_out "s3://${R2_BUCKET}/seo-history"             --recursive             --endpoint-url "$R2_ENDPOINT"             --content-type "application/json"             --content-encoding gzip
 
       # ---------- PURGE CLOUDFLARE CACHE ----------
       - name: Purge Cloudflare cache for /sitemaps/*

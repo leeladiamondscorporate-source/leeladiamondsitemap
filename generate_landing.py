@@ -16,7 +16,7 @@ price") with live numbers: stone count, price range, a colour x clarity median p
 
 Output: <pages-dir>/<path>.json (uploaded to R2 seo-landing/) and --sitemap (urlset of all pages).
 """
-import argparse, csv, html, io, json, os, re, statistics, zlib
+import argparse, csv, datetime, gzip, html, io, json, os, re, statistics, zlib
 from collections import defaultdict
 from urllib.request import urlopen
 
@@ -380,6 +380,7 @@ def main():
     ap.add_argument("--csv", required=True)
     ap.add_argument("--pages-dir", required=True, help="Page JSON files are written here (diamonds.json, diamonds/...)")
     ap.add_argument("--sitemap", required=True, help="Path of the urlset file listing every page")
+    ap.add_argument("--history-dir", help="Write today's price snapshot (every segment, all stock levels) here as YYYY-MM-DD.json.gz")
     args = ap.parse_args()
 
     pages = collect(args.csv)
@@ -402,6 +403,31 @@ def main():
     for k in live:
         kinds[k[0]] += 1
     print(f"[landing] pages={len(urls)} {dict(kinds)} (skipped {len(pages) - len(live)} with < {MIN_STONES} stones)")
+    if args.history_dir:
+        write_snapshot(pages, args.history_dir)
+
+
+def write_snapshot(pages, history_dir):
+    """Daily price snapshot of every segment (kept forever in R2 seo-history/) for price trends,
+    the price index and future landing pages. Grid cells: 'row|col' -> [count, median]."""
+    def stats(prices):
+        q = statistics.quantiles(prices, n=4) if len(prices) >= 2 else [prices[0]] * 3
+        return {"n": len(prices), "min": round(min(prices), 2), "p25": round(q[0], 2), "median": round(q[1], 2),
+                "p75": round(q[2], 2), "max": round(max(prices), 2)}
+    day = datetime.date.today().isoformat()
+    snapshot = {"date": day, "currency": "CAD", "segments": {}}
+    for key, p in pages.items():
+        seg = stats(p.prices)
+        if p.grid:
+            seg["grid"] = {f"{r}|{c}": [len(v), round(statistics.median(v), 2)] for (r, c), v in p.grid.items() if c}
+        if p.labs:
+            seg["labs"] = dict(p.labs)
+        snapshot["segments"][url_of(key)] = seg
+    os.makedirs(history_dir, exist_ok=True)
+    path = os.path.join(history_dir, f"{day}.json.gz")
+    with gzip.open(path, "wt", encoding="utf-8") as f:
+        json.dump(snapshot, f, separators=(",", ":"))
+    print(f"[history] {path}: {len(snapshot['segments'])} segments")
 
 
 if __name__ == "__main__":
