@@ -122,6 +122,6 @@ jobs:
           curl -sS -X POST "https://api.cloudflare.com/client/v4/zones/${CF_ZONE_ID}/purge_cache" \
             -H "Authorization: Bearer ${CF_API_TOKEN}" \
             -H "Content-Type: application/json" \
-            --data '{"purge_everything":false,"files":["https://www.leeladiamond.com/sitemaps/sitemap-index.xml","https://www.leeladiamond.com/sitemaps/"]}' \
+            --data "{\"files\":[$(ls "${OUTPUT_DIR}" | sed 's#.*#"https://www.leeladiamond.com/sitemaps/&"#' | paste -sd, -)]}" \
             | tee /tmp/cf_purge.json
           echo "Cloudflare purge response:" && cat /tmp/cf_purge.json
