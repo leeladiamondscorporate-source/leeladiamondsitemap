@@ -7,7 +7,7 @@ name: 🗓️ Daily Sitemap Build & Publish
 # ---------------------------------------------------
 on:
   schedule:
-    - cron: "0 1 * * *"          # daily at 01:00 UTC
+    - cron: "30 3 * * *"         # daily at 03:30 UTC, after the Googleauto3 feed build (01:30)
     - cron: "0 0 1 * *"          # keepalive: first day of every month
   workflow_dispatch:             # manual trigger keeps workflow active
 
@@ -86,7 +86,7 @@ jobs:
             --per-file "$PER_FILE" \
             --public-base-url "$PUBLIC_BASE_URL" \
             --index-name "$SITEMAP_INDEX_NAME" \
-            --link-column "$LINK_COL"
+            --link-column "$LINK_COL" \n            --curate \n            --max-urls 100000
 
       - name: Verify output exists
         run: |
