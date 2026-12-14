@@ -141,3 +141,18 @@ jobs:
             --data "{\"files\":[$(ls "${OUTPUT_DIR}" | sed 's#.*#"https://www.leeladiamond.com/sitemaps/&"#' | paste -sd, -)]}" \
             | tee /tmp/cf_purge.json
           echo "Cloudflare purge response:" && cat /tmp/cf_purge.json
+
+      # ---------- INDEXNOW (Bing, Yandex, Seznam, Naver; Bing powers ChatGPT search) ----------
+      # Submits only URLs new since the last run. Key files are served by the leela-landing, seo-lab and
+      # seo-natural workers. Never fails the build.
+      - name: Notify IndexNow of new URLs
+        continue-on-error: true
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          aws s3 cp "s3://${R2_BUCKET}/seo-indexnow/submitted.txt" ./indexnow_previous.txt --endpoint-url "$R2_ENDPOINT" || echo "No previous IndexNow list (first run)"
+          python indexnow_submit.py --outdir "$OUTPUT_DIR" --previous ./indexnow_previous.txt --current ./indexnow_submitted.txt
+          aws s3 cp ./indexnow_submitted.txt "s3://${R2_BUCKET}/seo-indexnow/submitted.txt" --endpoint-url "$R2_ENDPOINT" --content-type "text/plain"
