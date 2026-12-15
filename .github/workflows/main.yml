@@ -156,3 +156,18 @@ jobs:
           aws s3 cp "s3://${R2_BUCKET}/seo-indexnow/submitted.txt" ./indexnow_previous.txt --endpoint-url "$R2_ENDPOINT" || echo "No previous IndexNow list (first run)"
           python indexnow_submit.py --outdir "$OUTPUT_DIR" --previous ./indexnow_previous.txt --current ./indexnow_submitted.txt
           aws s3 cp ./indexnow_submitted.txt "s3://${R2_BUCKET}/seo-indexnow/submitted.txt" --endpoint-url "$R2_ENDPOINT" --content-type "text/plain"
+
+      # ---------- BING URL SUBMISSION API (quota-based; shows in Bing Webmaster Tools) ----------
+      # Skips itself until the BING_API_KEY repository secret exists. Never fails the build.
+      - name: Submit priority URLs to Bing
+        continue-on-error: true
+        env:
+          BING_API_KEY: ${{ secrets.BING_API_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          aws s3 cp "s3://${R2_BUCKET}/seo-indexnow/bing_submitted.tsv" ./bing_previous.tsv --endpoint-url "$R2_ENDPOINT" || echo "No previous Bing list (first run)"
+          python bing_submit.py --outdir "$OUTPUT_DIR" --previous ./bing_previous.tsv --current ./bing_submitted.tsv
+          if [ -f ./bing_submitted.tsv ]; then aws s3 cp ./bing_submitted.tsv "s3://${R2_BUCKET}/seo-indexnow/bing_submitted.tsv" --endpoint-url "$R2_ENDPOINT" --content-type "text/plain"; fi
