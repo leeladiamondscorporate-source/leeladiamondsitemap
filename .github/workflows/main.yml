@@ -75,6 +75,8 @@ jobs:
         run: |
           test -n "$R2_ENDPOINT" || (echo "Missing R2_ENDPOINT secret" && exit 1)
           aws s3 cp "s3://${R2_BUCKET}/Googlefinal/combined_google_merchant_feed.csv" "$CSV_URL" --endpoint-url "$R2_ENDPOINT"
+          # Every stone page (Googleauto3 all_stone_links.csv); optional, the curated sitemap works without it.
+          aws s3 cp "s3://${R2_BUCKET}/Googlefinal/all_stone_links.csv" ./all_stone_links.csv --endpoint-url "$R2_ENDPOINT" || echo "all_stone_links.csv not found"
 
       # ---------- LANDING PAGES (/diamonds/..., served by the leela-landing worker) ----------
       - name: Generate landing pages
@@ -97,7 +99,8 @@ jobs:
             --index-name "$SITEMAP_INDEX_NAME" \
             --link-column "$LINK_COL" \
             --curate \
-            --max-urls 100000
+            --max-urls 100000 \
+            --all-links-csv ./all_stone_links.csv
 
       - name: Verify output exists
         run: |
