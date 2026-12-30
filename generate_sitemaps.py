@@ -195,6 +195,8 @@ def main():
     p.add_argument("--max-urls", type=int, default=0, help="Stop after this many unique URLs. 0 means no cap (with --curate: 100000).")
     p.add_argument("--curate", action="store_true", help="List only stones with a real photo, ranked by search demand (see curate()).")
     p.add_argument("--min-carat", type=float, default=0.30, help="With --curate: leave out stones below this carat weight.")
+    p.add_argument("--all-links-csv", default="", help="CSV of every stone page (Googleauto3 all_stone_links.csv): listed after the curated set, in their own part files.")
+    p.add_argument("--all-basename", default="leela-stones-", help="Base name for the --all-links-csv part files.")
     p.add_argument("--extra-sitemap", action="append", default=[], help="Already-built sitemap file in --outdir to list in the index too (e.g. leela-landing.xml).")
     p.add_argument("--allow-external-sitemap-host", action="store_true", help="Allow sitemap index child URLs to use a host other than www.leeladiamond.com")
     args = p.parse_args()
@@ -248,6 +250,31 @@ def main():
         part_name = f"{args.basename}{part:05d}.xml"
         write_urlset_xml(os.path.join(args.outdir, part_name), buffer)
         part_names.append(part_name)
+
+    # Every other stone page (owner 2026-12-30: every diamond on Google). The curated set above keeps
+    # its own files, so it is unchanged; these files carry the remaining stones.
+    if args.all_links_csv and os.path.exists(args.all_links_csv):
+        buffer.clear()  # the curated tail was already written above
+        extra_part, extra_count = 1, 0
+        for url, _ in iter_links(args.all_links_csv, "link", include_prefixes=include_prefixes):
+            if url in seen:
+                continue
+            seen.add(url)
+            buffer.append(url)
+            extra_count += 1
+            if len(buffer) >= args.per_file:
+                part_name = f"{args.all_basename}{extra_part:05d}.xml"
+                write_urlset_xml(os.path.join(args.outdir, part_name), buffer)
+                part_names.append(part_name)
+                buffer.clear()
+                extra_part += 1
+        if buffer:
+            part_name = f"{args.all_basename}{extra_part:05d}.xml"
+            write_urlset_xml(os.path.join(args.outdir, part_name), buffer)
+            part_names.append(part_name)
+            buffer.clear()
+            extra_part += 1
+        print(f"[all-stones] {extra_count} more stone pages in {extra_part - 1} part files")
 
     if not part_names:
         raise ValueError("No sitemap URLs were generated. Check --csv, --link-column, and include filters.")
